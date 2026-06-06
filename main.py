@@ -215,6 +215,15 @@ class MainWindow(QMainWindow):
         self.current_font_size = 22
         self.is_dark_mode = False
 
+    def keyPressEvent(self, event):
+        # Improve user convenience with Escape key navigation
+        if event.key() == Qt.Key.Key_Escape:
+            if self.content_stack.currentIndex() == 2:
+                self.content_stack.setCurrentIndex(1)
+            elif self.content_stack.currentIndex() == 1:
+                self.content_stack.setCurrentIndex(0)
+        super().keyPressEvent(event)
+
     def apply_styles(self):
         style = """
         /* Main Theme */
