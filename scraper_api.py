@@ -6,7 +6,7 @@ from bs4 import BeautifulSoup
 class AliceScraper:
     def __init__(self):
         self.scraper = cloudscraper.create_scraper()
-        self.base_url = 'https://www.alicesw.com'
+        self.base_url = 'https://www.alicesw.org'
 
     def get_category_list(self, category_id='64', page=1):
         url = f'{self.base_url}/lists/{category_id}.html'
@@ -17,13 +17,16 @@ class AliceScraper:
             res = self.scraper.get(url)
             soup = BeautifulSoup(res.text, 'html.parser')
             results = []
+            seen_urls = set()
 
-            for li in soup.find_all('li', class_='two'):
-                a_tag = li.find('a', href=re.compile(r'/novel/\d+\.html'))
-                if a_tag:
+            for a_tag in soup.find_all('a', href=re.compile(r'^/novel/\d+\.html$')):
+                url = a_tag['href']
+                title = a_tag.text.strip()
+                if title and url not in seen_urls:
+                    seen_urls.add(url)
                     results.append({
-                        'url': a_tag['href'],
-                        'title': a_tag.text.strip()
+                        'url': url,
+                        'title': title
                     })
 
             if not results: # Fallback using raw regex just in case
@@ -31,11 +34,13 @@ class AliceScraper:
                 for line in lines:
                     match = re.search(r'<a href="(/novel/\d+\.html)"[^>]*>(.*?)</a>', line)
                     if match and not match.group(2).startswith('<'):
-                         # Avoid adding duplicates if regex matches too broadly
-                         if not any(r['url'] == match.group(1) for r in results):
+                         url = match.group(1)
+                         title = match.group(2).strip()
+                         if title and url not in seen_urls:
+                             seen_urls.add(url)
                              results.append({
-                                 'url': match.group(1),
-                                 'title': match.group(2).strip()
+                                 'url': url,
+                                 'title': title
                              })
             return results
         except Exception as e:
@@ -50,15 +55,17 @@ class AliceScraper:
             res = self.scraper.get(url)
             soup = BeautifulSoup(res.text, 'html.parser')
             results = []
+            seen_urls = set()
 
-            for a_tag in soup.find_all('a', href=re.compile(r'/novel/\d+\.html')):
-                # Filter valid search items looking for ones with <em>
-                if a_tag.find('em'):
-                    title = a_tag.text
-                    title = re.sub(r'^\d+\.\s*', '', title)
+            for a_tag in soup.find_all('a', href=re.compile(r'^/novel/\d+\.html$')):
+                url = a_tag['href']
+                title = a_tag.text.strip()
+                title = re.sub(r'^\d+\.\s*', '', title)
+                if title and url not in seen_urls:
+                    seen_urls.add(url)
                     results.append({
-                        'url': a_tag['href'],
-                        'title': title.strip()
+                        'url': url,
+                        'title': title
                     })
             return results
         except Exception as e:
@@ -75,10 +82,12 @@ class AliceScraper:
             chapters = []
 
             for a_tag in soup.find_all('a', href=re.compile(r'/book/\d+/[0-9a-f]+\.html')):
-                chapters.append({
-                    'url': a_tag['href'],
-                    'title': a_tag.text.strip()
-                })
+                title = a_tag.text.strip()
+                if title != '开始阅读':
+                    chapters.append({
+                        'url': a_tag['href'],
+                        'title': title
+                    })
             return chapters
         except Exception as e:
             print(f"Error fetching chapters: {e}")
