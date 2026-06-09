@@ -480,7 +480,8 @@ class MainWindow(QMainWindow):
         js = """
         (function() {
             var title = document.querySelector('.title') ? document.querySelector('.title').innerText : '';
-            var content = document.querySelector('.article-content') ||
+            var content = document.querySelector('.read-content') ||
+                          document.querySelector('.article-content') ||
                           document.querySelector('.content') ||
                           document.querySelector('#content');
             if(!content) return "";
